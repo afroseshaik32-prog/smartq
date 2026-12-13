@@ -1,0 +1,3 @@
+body { font-family: sans-serif; display: flex; justify-content: center; padding-top: 60px; }
+form { display: flex; flex-direction: column; gap: 10px; width: 280px; text-align: center; }
+input, button { padding: 10px; font-size: 15px; }
