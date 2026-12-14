@@ -17,4 +17,5 @@ app.get("/api/health", (req, res) => {
 });
 app.use("/api/auth", require("./routes/auth"));
 app.use("/api/admin", require("./routes/admin"));
+app.use("/api/orgadmin", require("./routes/orgadmin"));
 app.listen(5000, () => console.log("Server on port 5000"));
