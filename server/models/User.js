@@ -9,6 +9,11 @@ const userSchema = new mongoose.Schema({
     enum: ["superadmin", "orgadmin", "staff", "customer"],
     default: "customer",
   },
+    organization: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Organization",
+  },
 });
+
 
 module.exports = mongoose.model("User", userSchema);
