@@ -25,6 +25,12 @@ export default function Staff() {
     setMessage(data.message);
     load();
   }
+    async function skip() {
+    const res = await fetch(`${API}/skip`, { method: "POST", headers });
+    const data = await res.json();
+    setMessage(data.message);
+    load();
+  }
 
   if (!queue) return <p>Loading...</p>;
 
@@ -36,6 +42,7 @@ export default function Staff() {
         {queue.current ? `Token ${queue.current.number} (${queue.current.customer.name})` : "Nobody"}
       </p>
       <button onClick={callNext}>Call Next</button>
+      {queue.current && <button onClick={skip}>Skip (not present)</button>}
       <button onClick={load}>Refresh</button>
       <p>{message}</p>
 

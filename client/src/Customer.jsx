@@ -60,6 +60,7 @@ export default function Customer() {
       return `Waiting. ${t.ahead} ahead, about ${t.waitMinutes} min`;
     if (t.status === "serving") return "It is your turn now!";
     if (t.status === "done") return "Completed";
+        if (t.status === "skipped") return "Skipped (you were not present)";
     return "Cancelled";
   }
 

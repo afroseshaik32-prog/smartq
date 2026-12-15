@@ -6,7 +6,7 @@ const tokenSchema = new mongoose.Schema(
     date: { type: String, required: true },
     status: {
       type: String,
-      enum: ["waiting", "serving", "done", "cancelled"],
+            enum: ["waiting", "serving", "done", "cancelled", "skipped"],
       default: "waiting",
     },
     service: { type: mongoose.Schema.Types.ObjectId, ref: "Service", required: true },
