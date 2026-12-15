@@ -1,15 +1,17 @@
-
 import { useState } from "react";
 import SuperAdmin from "./SuperAdmin";
 import OrgAdmin from "./OrgAdmin";
 import Customer from "./Customer";
+import Staff from "./Staff";
 const API = "http://localhost:5000/api/auth";
 
 export default function App() {
   const [isLogin, setIsLogin] = useState(true);
   const [form, setForm] = useState({ name: "", phone: "", password: "" });
   const [message, setMessage] = useState("");
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("user")); } catch { return null; }
+  });
 
   const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
@@ -23,6 +25,7 @@ export default function App() {
     const data = await res.json();
     if (res.ok && isLogin) {
       localStorage.setItem("token", data.token);
+      localStorage.setItem("user", JSON.stringify(data));
       setUser(data);
     }
     setMessage(data.message || "");
@@ -36,7 +39,8 @@ export default function App() {
         {user.role === "superadmin" && <SuperAdmin />}
         {user.role === "orgadmin" && <OrgAdmin />}
         {user.role === "customer" && <Customer />}
-        <button onClick={() => { localStorage.removeItem("token"); setUser(null); }}>
+        {user.role === "staff" && <Staff />}
+        <button onClick={() => { localStorage.removeItem("token"); localStorage.removeItem("user"); setUser(null); }}>
           Logout
         </button>
       </div>
