@@ -2,6 +2,7 @@
 import { useState } from "react";
 import SuperAdmin from "./SuperAdmin";
 import OrgAdmin from "./OrgAdmin";
+import Customer from "./Customer";
 const API = "http://localhost:5000/api/auth";
 
 export default function App() {
@@ -34,6 +35,7 @@ export default function App() {
         <p>Role: {user.role}</p>
         {user.role === "superadmin" && <SuperAdmin />}
         {user.role === "orgadmin" && <OrgAdmin />}
+        {user.role === "customer" && <Customer />}
         <button onClick={() => { localStorage.removeItem("token"); setUser(null); }}>
           Logout
         </button>

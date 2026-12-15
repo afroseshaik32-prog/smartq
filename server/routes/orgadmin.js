@@ -1,6 +1,6 @@
 const router = require("express").Router();
 const User = require("../models/User");
-const Service = require("../models/Services");
+const Service = require("../models/Service");
 const { protect, allow } = require("../middleware/auth");
 
 // every route here is only for Org Admin
