@@ -6,7 +6,7 @@ const { protect, allow } = require("../middleware/auth");
 
 router.use(protect, allow("customer"));
 
-// today's date in India, like 2026-12-14
+// today's date in India, like 2026-12-15
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
 router.get("/organizations", async (req, res) => {
@@ -31,13 +31,66 @@ router.post("/tokens", async (req, res) => {
   if (already)
     return res.status(400).json({ message: `You already have token ${already.number}` });
 
-  const number = (await Token.countDocuments({ service: service._id, date })) + 1;
-  const ahead = await Token.countDocuments({ service: service._id, date, status: "waiting" });
-  await Token.create({ number, date, service: service._id, customer: req.user.id });
+  // if two people book at the same moment, the database rejects the duplicate
+  // number (error 11000) and we try again with the next number
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const last = await Token.findOne({ service: service._id, date }).sort({ number: -1 });
+    try {
+      const token = await Token.create({
+        number: last ? last.number + 1 : 1,
+        date,
+        service: service._id,
+        customer: req.user.id,
+      });
+      return res.status(201).json({ message: `Booked! Your token number is ${token.number}` });
+    } catch (err) {
+      if (err.code !== 11000) throw err;
+    }
+  }
+  res.status(503).json({ message: "Too busy, please try again" });
+});
 
-  res.status(201).json({
-    message: `Your token is ${number}. Estimated wait: ${ahead * service.avgMinutes} minutes`,
-  });
+// my tokens for today, with the live position in the queue
+router.get("/tokens", async (req, res) => {
+  const date = today();
+  const tokens = await Token.find({ customer: req.user.id, date })
+    .sort({ number: 1 })
+    .populate({ path: "service", select: "name avgMinutes organization", populate: { path: "organization", select: "name" } });
+
+  const result = await Promise.all(
+    tokens.map(async (t) => {
+      // people in front of me = waiting or serving tokens with a smaller number
+      const ahead =
+        t.status === "waiting"
+          ? await Token.countDocuments({
+              service: t.service._id,
+              date,
+              status: { $in: ["waiting", "serving"] },
+              number: { $lt: t.number },
+            })
+          : 0;
+      return {
+        id: t._id,
+        number: t.number,
+        status: t.status,
+        service: t.service.name,
+        organization: t.service.organization?.name,
+        ahead,
+        waitMinutes: ahead * t.service.avgMinutes,
+      };
+    })
+  );
+  res.json(result);
+});
+
+// cancel my token (only while it is still waiting)
+router.post("/tokens/:id/cancel", async (req, res) => {
+  const token = await Token.findOneAndUpdate(
+    { _id: req.params.id, customer: req.user.id, status: "waiting" },
+    { status: "cancelled" }
+  );
+  if (!token) return res.status(400).json({ message: "Cannot cancel this token" });
+  res.json({ message: "Token cancelled" });
 });
 
 module.exports = router;

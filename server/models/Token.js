@@ -10,9 +10,13 @@ const tokenSchema = new mongoose.Schema(
       default: "waiting",
     },
     service: { type: mongoose.Schema.Types.ObjectId, ref: "Service", required: true },
+    servedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     customer: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   },
   { timestamps: true }
 );
+
+// Two tokens can never get the same number for a service on the same day
+tokenSchema.index({ service: 1, date: 1, number: 1 }, { unique: true });
 
 module.exports = mongoose.model("Token", tokenSchema);

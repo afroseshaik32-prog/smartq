@@ -9,6 +9,7 @@ const userSchema = new mongoose.Schema({
     enum: ["superadmin", "orgadmin", "staff", "customer"],
     default: "customer",
   },
+    service: { type: mongoose.Schema.Types.ObjectId, ref: "Service" },
     organization: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Organization",

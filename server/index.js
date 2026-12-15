@@ -19,4 +19,5 @@ app.use("/api/auth", require("./routes/auth"));
 app.use("/api/admin", require("./routes/admin"));
 app.use("/api/orgadmin", require("./routes/orgadmin"));
 app.use("/api/customer", require("./routes/customer"));
+app.use("/api/staff", require("./routes/staff"));
 app.listen(5000, () => console.log("Server on port 5000"));

@@ -1,3 +1,170 @@
-body { font-family: sans-serif; display: flex; justify-content: center; padding-top: 60px; }
-form { display: flex; flex-direction: column; gap: 10px; width: 280px; text-align: center; }
-input, button { padding: 10px; font-size: 15px; }
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+:root {
+  --primary: #2563eb;
+  --primary-dark: #1d4ed8;
+  --accent: #0891b2;
+  --danger: #dc2626;
+  --text: #1e293b;
+  --muted: #64748b;
+  --soft: #f1f5f9;
+  --border: #e2e8f0;
+}
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
+  color: var(--text);
+    background:
+    radial-gradient(circle at 15% 10%, rgba(8, 145, 178, 0.35), transparent 45%),
+    radial-gradient(circle at 85% 90%, rgba(37, 99, 235, 0.35), transparent 45%),
+    #0f172a;
+  background-attachment: fixed;
+}
+
+/* the white card */
+#root {
+  max-width: 520px;
+  margin: 40px auto;
+  padding: 32px 28px;
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+/* headings */
+h1 {
+  margin: 0 0 4px;
+  text-align: center;
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+h2 {
+  margin: 0 0 16px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 600;
+}
+h3 {
+  margin: 30px 0 12px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--primary);
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--soft);
+}
+
+/* the "Role: ..." line under Welcome becomes a small badge */
+#root > div > h2 + p {
+  width: fit-content;
+  margin: 0 auto 8px;
+  padding: 4px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: capitalize;
+  color: var(--primary);
+  background: #eef2ff;
+  border-radius: 999px;
+}
+
+/* forms and inputs */
+form { display: flex; flex-direction: column; gap: 12px; }
+
+input, select {
+  width: 100%;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 15px;
+  background: #f8fafc;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+input:focus, select:focus {
+  outline: none;
+  background: #fff;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15);
+}
+
+/* the two dropdowns + Book button on the customer screen */
+#root > div > select { margin-bottom: 10px; }
+
+/* buttons */
+button {
+  padding: 12px 20px;
+  margin: 4px 6px 4px 0;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+}
+button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+}
+button:active { transform: translateY(0); }
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* "New user? Register" link-style button */
+form > button[type="button"] {
+  color: var(--primary);
+  background: transparent;
+  box-shadow: none;
+}
+form > button[type="button"]:hover { background: #eef2ff; box-shadow: none; }
+
+/* Logout button */
+#root > div > button:last-child {
+  display: block;
+  width: 100%;
+  margin-top: 28px;
+  color: var(--danger);
+  background: #fef2f2;
+  border: 1.5px solid #fecaca;
+  box-shadow: none;
+}
+#root > div > button:last-child:hover { background: #fee2e2; }
+
+/* lists become cards */
+ul { margin: 0; padding: 0; list-style: none; }
+li {
+  margin-bottom: 10px;
+  padding: 14px 16px;
+  line-height: 1.6;
+  background: var(--soft);
+  border-left: 5px solid var(--primary);
+  border-radius: 12px;
+}
+li button {
+  margin: 8px 0 0;
+  padding: 6px 14px;
+  font-size: 13px;
+  background: var(--danger);
+}
+
+/* status / success messages */
+p { line-height: 1.6; color: var(--muted); }
+form p:empty, p:empty { display: none; }
+
+/* small screens */
+@media (max-width: 560px) {
+  #root { margin: 0; min-height: 100vh; border-radius: 0; box-shadow: none; }
+}
