@@ -3,6 +3,8 @@ const Organization = require("../models/Organization");
 const Service = require("../models/Service");
 const Token = require("../models/Token");
 const { protect, allow } = require("../middleware/auth");
+const User = require("../models/User");
+const { sendSMS } = require("../sms");
 
 router.use(protect, allow("customer"));
 
@@ -42,14 +44,30 @@ router.post("/tokens", async (req, res) => {
         service: service._id,
         customer: req.user.id,
       });
-      return res.status(201).json({ message: `Booked! Your token number is ${token.number}` });
+
+      // 1. how many people are ahead of me
+      const ahead = await Token.countDocuments({
+        service: service._id,
+        date,
+        status: { $in: ["waiting", "serving"] },
+        number: { $lt: token.number },
+      });
+      const wait = ahead * service.avgMinutes;
+
+      // 2. send the simulated SMS
+      const me = await User.findById(req.user.id);
+      sendSMS(me.phone, `Token ${token.number} booked for ${service.name}. ${ahead} ahead, estimated wait ${wait} minutes.`);
+
+      // 3. reply to the screen
+      return res.status(201).json({
+        message: `Booked! Your token number is ${token.number}. ${ahead} ahead, estimated wait ${wait} minutes`,
+      });
     } catch (err) {
       if (err.code !== 11000) throw err;
     }
   }
   res.status(503).json({ message: "Too busy, please try again" });
 });
-
 // my tokens for today, with the live position in the queue
 router.get("/tokens", async (req, res) => {
   const date = today();
