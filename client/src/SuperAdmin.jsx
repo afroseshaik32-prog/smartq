@@ -38,8 +38,14 @@ export default function SuperAdmin() {
         <input name="name" placeholder="Organization name" value={form.name} onChange={change} />
         <select name="type" value={form.type} onChange={change}>
           <option value="hospital">Hospital</option>
+          <option value="clinic">Clinic</option>
+          <option value="dental">Dental clinic</option>
+          <option value="laboratory">Laboratory</option>
           <option value="bank">Bank</option>
-          <option value="office">Office</option>
+          <option value="government">Government office</option>
+          <option value="salon">Salon</option>
+          <option value="corporate">Corporate office</option>
+          <option value="automobile">Automobile service</option>
           <option value="other">Other</option>
         </select>
         <input name="address" placeholder="Address" value={form.address} onChange={change} />

@@ -5,7 +5,7 @@ const organizationSchema = new mongoose.Schema(
     name: { type: String, required: true, unique: true },
     type: {
       type: String,
-      enum: ["hospital", "bank", "office", "other"],
+      enum: ["hospital", "clinic", "dental", "laboratory", "bank", "government", "office", "salon", "corporate", "automobile", "other"],
       required: true,
     },
     address: { type: String, required: true },

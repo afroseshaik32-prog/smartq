@@ -16,6 +16,7 @@ app.get("/api/health", (req, res) => {
   res.json({ message: "SmartQ server is running" });
 });
 app.use("/api/auth", require("./routes/auth"));
+app.use("/api/public", require("./routes/public"));
 app.use("/api/admin", require("./routes/admin"));
 app.use("/api/orgadmin", require("./routes/orgadmin"));
 app.use("/api/customer", require("./routes/customer"));
