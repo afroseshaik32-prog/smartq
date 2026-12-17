@@ -7,6 +7,7 @@ export default function SuperAdmin() {
   const [form, setForm] = useState(empty);
   const [orgs, setOrgs] = useState([]);
   const [message, setMessage] = useState("");
+  const [summary, setSummary] = useState(null);
 
   const headers = {
     "Content-Type": "application/json",
@@ -17,6 +18,8 @@ export default function SuperAdmin() {
   async function load() {
     const res = await fetch(API, { headers });
     if (res.ok) setOrgs(await res.json());
+    const summaryRes = await fetch("http://localhost:5000/api/admin/summary", { headers });
+    if (summaryRes.ok) setSummary(await summaryRes.json());
   }
   useEffect(() => { load(); }, []);
 
@@ -31,8 +34,16 @@ export default function SuperAdmin() {
     }
   }
 
+  async function setStatus(id, status) {
+    const res = await fetch(`${API}/${id}/status`, { method: "PATCH", headers, body: JSON.stringify({ status }) });
+    const data = await res.json();
+    setMessage(data.message);
+    load();
+  }
+
   return (
     <div>
+      {summary && <section className="platform-summary"><h3>Platform activity</h3><p>Organizations: {summary.organizations} (pending {summary.organizationStatuses.pending || 0}) · Users: {summary.users} · Services: {summary.services} · Tokens: {summary.tokens}</p></section>}
       <form onSubmit={submit}>
         <h3>Add Organization</h3>
         <input name="name" placeholder="Organization name" value={form.name} onChange={change} />
@@ -59,7 +70,7 @@ export default function SuperAdmin() {
       <h3>Organizations</h3>
       <ul>
         {orgs.map((o) => (
-          <li key={o._id}>{o.name} ({o.type}), {o.address}</li>
+          <li key={o._id}>{o.name} ({o.type}) · {o.status || "approved"}, {o.address}{o.status !== "approved" && <button onClick={() => setStatus(o._id, "approved")}>Approve</button>}{o.status === "pending" && <button onClick={() => setStatus(o._id, "rejected")}>Reject</button>}{o.status === "approved" && <button onClick={() => setStatus(o._id, "suspended")}>Suspend</button>}{(o.status === "suspended" || o.status === "rejected") && <button onClick={() => setStatus(o._id, "approved")}>Approve</button>}</li>
         ))}
       </ul>
     </div>

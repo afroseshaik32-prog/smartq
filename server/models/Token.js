@@ -11,6 +11,7 @@ const tokenSchema = new mongoose.Schema(
     },
     service: { type: mongoose.Schema.Types.ObjectId, ref: "Service", required: true },
     servedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    serviceStarted: { type: Boolean, default: false },
     customer: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   },
   { timestamps: true }

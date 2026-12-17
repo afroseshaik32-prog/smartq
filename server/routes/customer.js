@@ -12,16 +12,20 @@ router.use(protect, allow("customer"));
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
 router.get("/organizations", async (req, res) => {
-  res.json(await Organization.find());
+  res.json(await Organization.find({ $or: [{ status: "approved" }, { status: { $exists: false } }] }));
 });
 
 router.get("/organizations/:id/services", async (req, res) => {
-  res.json(await Service.find({ organization: req.params.id }));
+  const organization = await Organization.findOne({ _id: req.params.id, $or: [{ status: "approved" }, { status: { $exists: false } }] });
+  if (!organization) return res.status(404).json({ message: "Organization not found" });
+  res.json(await Service.find({ organization: organization._id }));
 });
 
 router.post("/tokens", async (req, res) => {
   const service = await Service.findById(req.body?.serviceId);
   if (!service) return res.status(400).json({ message: "Select a service" });
+  const organization = await Organization.findOne({ _id: service.organization, $or: [{ status: "approved" }, { status: { $exists: false } }] });
+  if (!organization) return res.status(403).json({ message: "This organization is not accepting bookings" });
 
   const date = today();
   const already = await Token.findOne({
@@ -44,6 +48,7 @@ router.post("/tokens", async (req, res) => {
         service: service._id,
         customer: req.user.id,
       });
+      req.app.get("io").to(`service:${service._id}`).emit("queue-updated");
 
       // 1. how many people are ahead of me
       const ahead = await Token.countDocuments({
@@ -91,10 +96,17 @@ router.get("/tokens", async (req, res) => {
         id: t._id,
         number: t.number,
         status: t.status,
+        serviceStarted: t.serviceStarted,
+        serviceId: String(t.service._id),
+        statusMessage: t.status === "serving"
+          ? (t.serviceStarted ? "Your service is in progress" : "You have been called. Please go to the counter")
+          : t.status === "skipped" ? "Marked as no-show. Please speak with staff if you are present"
+          : t.status === "done" ? "Service completed" : undefined,
         service: t.service.name,
         organization: t.service.organization?.name,
         ahead,
         waitMinutes: ahead * t.service.avgMinutes,
+        nowServing: (await Token.findOne({ service: t.service._id, date, status: "serving" }).select("number"))?.number ?? null,
       };
     })
   );
@@ -108,6 +120,8 @@ router.post("/tokens/:id/cancel", async (req, res) => {
     { status: "cancelled" }
   );
   if (!token) return res.status(400).json({ message: "Cannot cancel this token" });
+  req.app.get("io").to(`service:${token.service}`).emit("queue-updated");
+  req.app.get("io").to(`customer:${req.user.id}`).emit("queue-updated");
   res.json({ message: "Token cancelled" });
 });
 

@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
+import { io } from "socket.io-client";
 
 const API = "http://localhost:5000/api/staff";
-
 export default function Staff() {
   const [queue, setQueue] = useState(null);
   const [message, setMessage] = useState("");
-
   const headers = { Authorization: `Bearer ${localStorage.getItem("token")}` };
 
   async function load() {
@@ -14,44 +13,39 @@ export default function Staff() {
   }
   useEffect(() => {
     load();
-    // refresh the queue every 5 seconds
-    const timer = setInterval(load, 5000);
-    return () => clearInterval(timer);
+    const socket = io("http://localhost:5000", { auth: { token: localStorage.getItem("token") } });
+    socket.on("queue-updated", load);
+    return () => socket.disconnect();
   }, []);
 
-  async function callNext() {
-    const res = await fetch(`${API}/next`, { method: "POST", headers });
+  async function act(action, id) {
+    const res = await fetch(`${API}/${action}${id ? `/${id}` : ""}`, { method: "POST", headers });
     const data = await res.json();
     setMessage(data.message);
     load();
   }
-    async function skip() {
-    const res = await fetch(`${API}/skip`, { method: "POST", headers });
-    const data = await res.json();
-    setMessage(data.message);
-    load();
-  }
+  if (!queue) return <p>Loading queue…</p>;
+  const current = queue.current;
 
-  if (!queue) return <p>Loading...</p>;
-
-  return (
-    <div>
-      <h3>{queue.service} Queue</h3>
-      <p>
-        Now serving:{" "}
-        {queue.current ? `Token ${queue.current.number} (${queue.current.customer.name})` : "Nobody"}
-      </p>
-      <button onClick={callNext}>Call Next</button>
-      {queue.current && <button onClick={skip}>Skip (not present)</button>}
-      <button onClick={load}>Refresh</button>
-      <p>{message}</p>
-
-      <h3>Waiting ({queue.waiting.length})</h3>
-      <ul>
-        {queue.waiting.map((t) => (
-          <li key={t._id}>Token {t.number}: {t.customer.name}</li>
-        ))}
-      </ul>
-    </div>
-  );
+  return <div className="staff-dashboard">
+    <h3>{queue.service} Queue</h3>
+    <section className="staff-current">
+      <h4>Current customer</h4>
+      <p>{current ? `Token ${current.number} · ${current.customer.name}` : "Nobody is being served"}</p>
+      {current && <p>Status: {current.serviceStarted ? "Service in progress" : "Called · waiting to start"}</p>}
+      <div className="staff-actions">
+        <button onClick={() => act("next")} disabled={Boolean(current)}>Call Next</button>
+        {current && !current.serviceStarted && <button onClick={() => act("start")}>Start service</button>}
+        {current?.serviceStarted && <button onClick={() => act("complete")}>Complete service</button>}
+        {current && <button onClick={() => act("skip")}>Mark no-show / Skip</button>}
+      </div>
+      {message && <p role="status">{message}</p>}
+    </section>
+    <h4>Waiting ({queue.waiting.length})</h4>
+    <ul>{queue.waiting.map((t) => <li key={t._id}>Token {t.number}: {t.customer.name}</li>)}</ul>
+    <section className="staff-skipped">
+      <h4>Skipped tokens ({queue.skipped.length})</h4>
+      {queue.skipped.length ? <ul>{queue.skipped.map((t) => <li key={t._id}>Token {t.number}: {t.customer.name} <button onClick={() => act("recall", t._id)}>Recall</button></li>)}</ul> : <p>No skipped tokens.</p>}
+    </section>
+  </div>;
 }

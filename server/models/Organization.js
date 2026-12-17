@@ -9,6 +9,7 @@ const organizationSchema = new mongoose.Schema(
       required: true,
     },
     address: { type: String, required: true },
+    status: { type: String, enum: ["pending", "approved", "rejected", "suspended"], default: "approved" },
   },
   { timestamps: true }
 );

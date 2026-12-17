@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { io } from "socket.io-client";
 import "./Customer.css";
 const API = "http://localhost:5000/api/customer";
 
@@ -9,6 +10,8 @@ export default function Customer() {
   const [tokens, setTokens] = useState([]);
   const [message, setMessage] = useState("");
   const [tokensLoading, setTokensLoading] = useState(true);
+  const [nearTurnMessage, setNearTurnMessage] = useState("");
+  const socketRef = useRef(null);
 
   const headers = {
     "Content-Type": "application/json",
@@ -28,10 +31,24 @@ export default function Customer() {
   useEffect(() => {
     get("/organizations").then(setOrgs);
     loadTokens();
-    // refresh my tokens every 5 seconds, so the position updates by itself
-    const timer = setInterval(loadTokens, 5000);
-    return () => clearInterval(timer);
+    const socket = io("http://localhost:5000", { auth: { token: localStorage.getItem("token") } });
+    socketRef.current = socket;
+    socket.on("connect", () => socket.emit("subscribe-services", tokens.map((token) => token.serviceId).filter(Boolean)));
+    socket.on("queue-updated", loadTokens);
+    return () => { socket.disconnect(); socketRef.current = null; };
   }, []);
+
+  useEffect(() => {
+    if (tokens.length) {
+      const socket = socketRef.current;
+      if (socket) socket.emit("subscribe-services", tokens.map((token) => token.serviceId).filter(Boolean));
+    }
+  }, [tokens]);
+
+  useEffect(() => {
+    const near = tokens.find((token) => token.status === "waiting" && token.ahead <= 2);
+    setNearTurnMessage(near ? `Token #${near.number}: you are almost up. Please get ready.` : "");
+  }, [tokens]);
 
   async function chooseOrg(e) {
     setServiceId("");
@@ -59,9 +76,9 @@ export default function Customer() {
 
   function statusText(t) {
     if (t.status === "waiting") return `Waiting. ${t.ahead} ahead, about ${t.waitMinutes} min`;
-    if (t.status === "serving") return "It is your turn now!";
-    if (t.status === "done") return "Completed";
-    if (t.status === "skipped") return "Skipped (you were not present)";
+    if (t.status === "serving") return t.statusMessage;
+    if (t.status === "done") return t.statusMessage || "Service completed";
+    if (t.status === "skipped") return t.statusMessage;
     return "Cancelled";
   }
 
@@ -108,13 +125,13 @@ export default function Customer() {
         {tokensLoading ? <div className="tokens-loading"><span className="loading-indicator"/><div><strong>Loading your tokens</strong><p>Getting your latest queue updates…</p></div></div> : tokens.length === 0 ? (
           <div className="empty-tokens"><span className="empty-icon">✦</span><h4>No appointments yet</h4><p>Your booked tokens will appear here. Start by choosing a service above.</p></div>
         ) : (
-          <div className="token-list">
+          <>{nearTurnMessage && <p className="booking-message" role="status">{nearTurnMessage}</p>}<div className="token-list">
             {tokens.map((t) => <article className="token-card" key={t.id}>
               <div className="token-number"><span>YOUR TOKEN</span><strong>#{t.number}</strong></div>
-              <div className="token-details"><h4>{t.service}</h4><p className="token-organization"><span aria-hidden="true">⌖</span> {t.organization}</p><p className="token-description">{statusText(t)}</p></div>
-              <div className="token-actions"><span className={`token-status status-${t.status}`}>{t.status}</span>{t.status === "waiting" && <button className="cancel-token-btn" onClick={() => cancel(t.id)}>Cancel token</button>}</div>
+              <div className="token-details"><h4>{t.service}</h4><p className="token-organization"><span aria-hidden="true">⌖</span> {t.organization}</p><p className="token-description">Now Serving: {t.nowServing ?? "—"}</p><p className="token-description">{statusText(t)}</p></div>
+              <div className="token-actions"><span className={`token-status status-${t.status}`}>{t.status === "serving" ? (t.serviceStarted ? "In service" : "Called") : t.status === "done" ? "Completed" : t.status === "skipped" ? "No-show" : t.status}</span>{t.status === "waiting" && <button className="cancel-token-btn" onClick={() => cancel(t.id)}>Cancel token</button>}</div>
             </article>)}
-          </div>
+          </div></>
         )}
       </section>
     </div>
