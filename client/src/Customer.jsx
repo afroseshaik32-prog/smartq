@@ -69,9 +69,11 @@ export default function Customer() {
     loadAppointments();
     const socket = io(SERVER_ORIGIN, { auth: { token: localStorage.getItem("token") } });
     socketRef.current = socket;
+    const disconnectForLogout = () => socket.disconnect();
+    window.addEventListener("smartq:logout", disconnectForLogout);
     socket.on("connect", () => socket.emit("subscribe-services", tokens.map((token) => token.serviceId).filter(Boolean)));
     socket.on("queue-updated", loadTokens);
-    return () => { socket.disconnect(); socketRef.current = null; };
+    return () => { window.removeEventListener("smartq:logout", disconnectForLogout); socket.disconnect(); socketRef.current = null; };
   }, []);
 
   useEffect(() => {
@@ -234,8 +236,9 @@ export default function Customer() {
             {tokens.map((t) => { const code = bookingCode("TOKEN", t.id); return <article className="token-card" key={t.id}>
               <div className="token-number"><span>YOUR TOKEN</span><strong>#{t.number}</strong></div>
               <div className="booking-qr"><QrCode value={code} label={`Check-in QR for token ${t.number}`} size={110}/><span>Booking code <code>{code}</code></span></div>
-              <div className="token-details"><h4>{t.service}</h4><p className="token-organization"><span aria-hidden="true">⌖</span> {t.organization}</p><div className="now-serving-panel"><span>NOW SERVING</span><strong>{t.nowServing ?? "—"}</strong><small>Live queue number</small></div><p className="token-description">{statusText(t)}</p></div>
+              <div className="token-details"><h4>{t.service}</h4><p className="token-organization"><span aria-hidden="true">⌖</span> {t.organization}</p><p className="token-description">{statusText(t)}</p></div>
               <div className="token-actions"><span className={`token-status status-${t.status}`}>{t.status === "serving" ? (t.serviceStarted ? "In service" : "Called") : t.status === "done" ? "Completed" : t.status === "skipped" ? "No-show" : t.status}</span>{t.status === "waiting" && <button className="cancel-token-btn" onClick={() => cancel(t.id)}>Cancel token</button>}</div>
+              <div className="now-serving-panel"><span>NOW SERVING</span><strong>{t.nowServing ?? "—"}</strong><small>Live queue number</small></div>
             </article>; })}
           </div></>
         )}

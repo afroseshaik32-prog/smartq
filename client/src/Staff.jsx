@@ -28,8 +28,10 @@ export default function Staff() {
   useEffect(() => {
     load();
     const socket = io(SERVER_ORIGIN, { auth: { token: localStorage.getItem("token") } });
+    const disconnectForLogout = () => socket.disconnect();
+    window.addEventListener("smartq:logout", disconnectForLogout);
     socket.on("queue-updated", load);
-    return () => socket.disconnect();
+    return () => { window.removeEventListener("smartq:logout", disconnectForLogout); socket.disconnect(); };
   }, []);
 
   useEffect(() => {
